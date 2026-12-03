@@ -12,3 +12,5 @@ tools/**/__pycache__/
 # texturas da maquete 3D saem de novo com divulgacao/ferramentas/gerar_gabinete.py
 divulgacao/adesivos/gabinete/*/[0-9][0-9]_*
 divulgacao/adesivos/gabinete/_maquete/
+# chave de criptografia do ativador (NUNCA vai pro GitHub)
+tools/.chave_cripto.txt

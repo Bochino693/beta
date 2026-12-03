@@ -161,6 +161,7 @@ config/icon="res://ui/icone_256.png"
 config/quit_on_go_back=false
 
 [autoload]
+Licenca="*res://autoload/Licenca.gd"
 
 Tela="*res://autoload/Tela.gd"
 Ajustes="*res://autoload/Ajustes.gd"
