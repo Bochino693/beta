@@ -1225,8 +1225,11 @@ func _conferir_instalacao() -> void:
 	var script_instalacao = load("res://scripts/instalacao.gd")
 	if script_instalacao.nada_falta():
 		# tudo já permitido (instalado pelo PC, com o adb): nem convida
-		Ajustes.definir("android", "instalacao_feita", true)
-		Ajustes.definir("android", "instalacao_versao", 2)
+		script_instalacao.marcar_feita()
+		return
+	if Engine.has_singleton("StrikeSerial") and not bool(Engine.get_singleton("StrikeSerial").abre_ao_ligar_ligado()):
+		# a TV foi devolvida no menu do operador: nada de convite
+		script_instalacao.marcar_feita()
 		return
 	instalar(false)
 

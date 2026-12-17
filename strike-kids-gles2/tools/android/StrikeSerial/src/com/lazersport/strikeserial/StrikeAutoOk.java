@@ -125,9 +125,20 @@ public class StrikeAutoOk extends AccessibilityService {
 	@Override
 	protected void onServiceConnected() {
 		super.onServiceConnected();
-		// a TV acabou de ligar (ou o serviço foi ligado agora): o jogo abre
-		h.postDelayed(trazerAoLigar, 2500);
-		h.postDelayed(trazerAoLigar, 8000);
+		ativo = this;
+		if (!InicioDaTv.telaDoJogoLigada(this)) {
+			// a TV foi devolvida (menu do operador): este serviço se desliga
+			desligar();
+			return;
+		}
+		// a TV acabou de ligar (ou o serviço foi ligado agora): o jogo abre.
+		// O Android liga os serviços de acessibilidade a cada vez que a TV
+		// liga, mesmo nas TV Boxes que não avisam "ligou" aos apps (nelas nem
+		// os apps de auto start abrem nada): este é o caminho que sempre
+		// funciona. TV Box lenta: insiste até 45 s.
+		for (long ms : new long[] {2500, 8000, 15000, 25000, 45000}) {
+			h.postDelayed(trazerAoLigar, ms);
+		}
 		// a janela do USB pode já estar aberta (ou abrir enquanto a TV e o
 		// Arduino ligam) - só confere quando o jogo NÃO está na frente
 		vigiar(60000);
@@ -186,9 +197,30 @@ public class StrikeAutoOk extends AccessibilityService {
 	 * Traz o jogo para a frente - só se na frente está o lançador da TV (ou
 	 * nada, ao ligar). Um app, os ajustes ou uma janela na frente: não briga.
 	 */
+	/** O serviço ligado agora (para DEVOLVER A TV o desligar). */
+	private static volatile StrikeAutoOk ativo;
+
+	/** DEVOLVER A TV: o serviço se desliga (Android 7+; volta pela instalação). */
+	static void desligar() {
+		StrikeAutoOk s = ativo;
+		if (s != null && android.os.Build.VERSION.SDK_INT >= 24) {
+			try {
+				s.disableSelf();
+			} catch (Throwable t) {
+				Log.i(TAG, "auto ok: desligar: " + t);
+			}
+		}
+	}
+
+	@Override
+	public boolean onUnbind(Intent intent) {
+		ativo = null;
+		return super.onUnbind(intent);
+	}
+
 	private void trazerJogo(boolean aoLigar) {
 		try {
-			if (InicioDaTv.operadorSaiu(this)) {
+			if (!InicioDaTv.podeTrazerJogo(this)) {
 				return;
 			}
 			AccessibilityNodeInfo raiz = getRootInActiveWindow();

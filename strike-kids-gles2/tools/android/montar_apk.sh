@@ -28,6 +28,9 @@
 #   PY           python com o androguard (para conferir; sem ele, só avisa)
 #   TRAB         pasta de trabalho (apagada a cada vez)
 #   CENARIO      leve|completo: troca strike/video/cenario só na cópia
+#   SEM_SERIAL=1 APK SEM O ATIVADOR (sem pedir o código serial): só na
+#                cópia de trabalho, o autoload Licenca sai do project.godot e
+#                os arquivos dele não entram no APK. O repositório não muda.
 set -e
 FERRAMENTAS=${FERRAMENTAS:-$HOME/strikekids_ferramentas}
 AQUI=$(cd "$(dirname "$0")" && pwd)
@@ -53,7 +56,7 @@ mkdir -p "$TRAB/projeto" "$TRAB/saida" "$(dirname "$SAIDA")"
 echo "== 1. projeto"
 # (sem tools/, android/ e build/: nada disso entra no APK)
 (cd "$P" && tar --exclude=./tools --exclude=./android --exclude=./build --exclude=./.git -cf - .) | tar -C "$TRAB/projeto" -xf -
-NOME_VERSAO="$NOME_VERSAO" CENARIO="${CENARIO:-}" python3 -I - "$TRAB/projeto" <<'PY'
+NOME_VERSAO="$NOME_VERSAO" CENARIO="${CENARIO:-}" SEM_SERIAL="${SEM_SERIAL:-}" python3 -I - "$TRAB/projeto" <<'PY'
 import os, re, sys
 os.chdir(sys.argv[1])
 p = 'export_presets.cfg'
@@ -87,7 +90,19 @@ if os.environ['CENARIO']:
     s, n = re.subn(r'(?m)^video/cenario="[a-z]*"', 'video/cenario="%s"' % os.environ['CENARIO'], s)
     assert n == 1, 'strike/video/cenario'
     open(p, 'w', encoding='utf-8').write(s)
-print('preparado (versão: %s, cenário: %s)' % (os.environ['NOME_VERSAO'] or 'a do preset', os.environ['CENARIO'] or 'o do projeto'))
+# SEM_SERIAL=1: sem o ativador (nem o autoload, nem os arquivos dele)
+sem_serial = os.environ.get('SEM_SERIAL', '') == '1'
+if sem_serial:
+    p = 'project.godot'
+    s = open(p, encoding='utf-8').read()
+    s, n = re.subn(r'(?m)^Licenca=.*\n', '', s)
+    assert n == 1, 'autoload Licenca'
+    open(p, 'w', encoding='utf-8').write(s)
+    for f in ('autoload/Licenca.gd', 'licenca_local.gd'):
+        if os.path.exists(f):
+            os.remove(f)
+print('preparado (versão: %s, cenário: %s, ativador: %s)' % (os.environ['NOME_VERSAO'] or 'a do preset', os.environ['CENARIO'] or 'o do projeto',
+      'SEM (SEM_SERIAL=1)' if sem_serial else 'com o serial do licenca_local.gd'))
 PY
 grep -n "^version/name\|^package/signed\|^custom_build/use_custom_build" "$TRAB/projeto/export_presets.cfg" | head -3
 

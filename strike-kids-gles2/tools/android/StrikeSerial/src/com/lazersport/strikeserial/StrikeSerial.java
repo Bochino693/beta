@@ -609,11 +609,35 @@ public class StrikeSerial extends GodotPlugin {
 			return "";
 		}
 		try {
+			// (a TV tinha sido devolvida: o abrir ao ligar volta)
+			InicioDaTv.religar(a);
 			return InicioDaTv.escolher(a, false);
 		} catch (Throwable t) {
 			anotar("tela inicial: " + t);
 			return "";
 		}
+	}
+
+	/** DEVOLVER A TV: o jogo para de abrir sozinho ("ok" = a tela da TV abriu). */
+	@UsedByGodot
+	public String devolver_tv() {
+		Activity a = getActivity();
+		if (a == null) {
+			return "";
+		}
+		try {
+			return InicioDaTv.devolverTv(a);
+		} catch (Throwable t) {
+			anotar("devolver: " + t);
+			return "";
+		}
+	}
+
+	/** O abrir ao ligar está ligado? (false = a TV foi devolvida no menu do operador) */
+	@UsedByGodot
+	public boolean abre_ao_ligar_ligado() {
+		Activity a = getActivity();
+		return a == null || InicioDaTv.telaDoJogoLigada(a);
 	}
 
 	/** O jogo pedindo sozinho (tela de espera): só as janelas de escolha do Android. */

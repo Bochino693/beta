@@ -54,18 +54,25 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/strike_auto_ok" />
         </service>
-        <!-- (8.8) o jogo NÃO é mais candidato a tela inicial: a TV Box nunca
-             pergunta "app padrão". Quem abre o jogo ao ligar é o aviso de
-             "ligou" (StrikeLigou), como no Dragon Bowling -->
+        <!-- (9.x) O JOGO É A TELA INICIAL DE NOVO (como o Dragon Bowling, que
+             abre sozinho na TV Box que não avisa "ligou" a nenhum app): a
+             instalação pede STRIKE KIDS + SEMPRE uma vez. O Android abre a
+             tela inicial ao ligar, ao voltar da espera e a cada HOME -->
         <activity
             android:name="com.lazersport.strikeserial.StrikeInicioAtivo"
-            android:exported="false"
+            android:exported="true"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
             android:taskAffinity="com.lazersport.strikeserial.inicio"
             android:clearTaskOnLaunch="true"
             android:stateNotNeeded="true"
-            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
         <receiver
             android:name="com.lazersport.strikeserial.StrikeLigou"
             android:exported="true">

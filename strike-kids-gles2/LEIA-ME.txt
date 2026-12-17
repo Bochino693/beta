@@ -10,6 +10,38 @@ A versao principal (Godot 4, OpenGL ES 3) continua no repositorio
 que ainda desenha com OpenGL ES 2.0.
 
 
+VERSAO 8.9.0: O JOGO ABRE SOZINHO AO LIGAR, SEMPRE (como o Dragon Bowling)
+-------------------------------------------------------------------------
+Ha TV Box que nao avisa "ligou" a nenhum app (nem ao jogo, nem aos apps de
+auto start): a TV liga e nada abre. O Strike Kids volta a usar os dois
+caminhos que o Android nunca bloqueia - os mesmos que fizeram o Dragon
+Bowling abrir sozinho na TV Box Aquario:
+  * TELA INICIAL: STRIKE KIDS + SEMPRE. O Android abre a tela inicial ao
+    ligar na tomada, ao voltar da espera, a cada HOME e se o jogo cair.
+    Se abrir a pagina de outro app (a tela da TV ja escolhida): LIMPAR
+    PADROES, HOME, STRIKE KIDS, SEMPRE.
+  * SERVICO "Strike Kids: abrir ao ligar e Arduino" (Ajustes >
+    Acessibilidade): o Android liga o servico a cada vez que a TV liga; ele
+    abre o jogo (insiste ate 45 s), traz o jogo de volta quando a tela da
+    TV aparece e aperta OK sozinho na janela do USB do Arduino.
+A INSTALACAO pede os dois (OK no controle remoto), ANTES do Arduino. O
+convite "PRIMEIRA INSTALACAO" aparece UMA VEZ SO (feito ou nao); depois, so
+pelo menu do operador > INSTALACAO. Com isso o app de auto start nao e
+mais necessario.
+MENU DO OPERADOR (novos itens):
+  > SERVICO ABRIR AO LIGAR E ARDUINO .... LIGADO / DESLIGADO (OK liga)
+  > SAIR PARA A TELA DA TV .............. por 15 min NADA traz o jogo de
+                                          volta (nem o HOME); abrir o
+                                          Strike Kids pela lista de apps
+                                          volta na hora
+  > DEVOLVER A TV (aperte duas vezes) ... o jogo PARA de abrir sozinho
+                                          (deixa de ser a tela inicial e
+                                          o servico se desliga); volta
+                                          pela INSTALACAO
+APK sem o ativador (sem pedir o codigo serial), no Linux:
+  SEM_SERIAL=1 bash tools/android/montar_apk.sh
+
+
 O QUE E O MESMO
 ---------------
 Tudo o que a crianca ve e joga: as 5 jogadas pelos sensores, Bob e Mia

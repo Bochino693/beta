@@ -19,10 +19,21 @@ extends Node
 ##      TVs com Android de TV não aceitam outro app como tela inicial e
 ##      bloqueiam o abrir ao ligar comum), traz o jogo de volta quando o
 ##      lançador da TV aparece e aperta OK na janela do USB (sem "Sempre").
-## O que já está permitido é pulado. No fim fica guardado: NUNCA MAIS aparece
-## sozinho (o menu do operador roda de novo: "> INSTALAÇÃO").
-## Ninguém apertou OK em 60 s (a TV Box já está no cliente, sem controle):
-## o convite some e nenhuma janela do Android abre - o jogo segue normal.
+## O que já está permitido é pulado. O CONVITE APARECE UMA VEZ SÓ (por
+## versão da instalação): fica guardado assim que aparece, feito ou não - o
+## cliente nunca vê o convite de novo. Para rodar de novo: menu do operador,
+## "> INSTALAÇÃO".
+## Ninguém apertou OK (a TV Box já está no cliente, sem controle): o convite
+## some e nenhuma janela do Android abre - o jogo segue normal.
+##
+## (9.x) ABRIR AO LIGAR, SEMPRE - como o Dragon Bowling: há TV Box que não
+## avisa "ligou" a nenhum app (nem ao jogo, nem aos apps de auto start). A
+## instalação volta a pedir os dois caminhos que o Android nunca bloqueia:
+## a TELA INICIAL (STRIKE KIDS + SEMPRE) e o serviço "Strike Kids: abrir ao
+## ligar e Arduino" (acessibilidade). Os dois esperam o OK do controle antes
+## de abrir a tela do Android, para dar tempo de ler o que fazer nela, e vêm
+## ANTES do Arduino: com o serviço ligado, ele mesmo aperta o OK da janela
+## do USB.
 
 signal acabou
 
@@ -30,10 +41,13 @@ signal acabou
 ## "USAR POR PADRÃO" (fica salvo) e quem abre o jogo é a TELA INICIAL
 ## (8.8) sem a TELA INICIAL: o jogo não é mais "app padrão" (a TV Box nunca
 ## pergunta); quem abre o jogo ao ligar é o aviso de "ligou" do Android
-const PASSOS := ["camera", "notificacoes", "arduino", "sobrepor"]
-## a instalação mudou (7.9: o passo 6): a TV que já tinha feito convida de
-## novo UMA vez (o que já está feito é pulado)
-const VERSAO := 2
+const PASSOS := ["camera", "notificacoes", "sobrepor", "inicio", "auto_ok", "arduino"]
+## a instalação mudou: a TV que já tinha feito convida de novo UMA vez (o que
+## já está feito é pulado). 3: a tela inicial e o serviço de abrir ao ligar
+## voltaram (antes do Arduino)
+const VERSAO := 3
+## os passos que esperam o OK do controle antes de abrir a tela do Android
+const COM_OK := ["inicio", "auto_ok"]
 const CONVITE_S := 120.0
 const ESPERA_ARDUINO_S := 25.0
 const JANELA_MAX_S := 90.0
@@ -44,7 +58,7 @@ const DICAS := {
 	"arduino": "3/4  ARDUINO: marque \"USAR POR PADRÃO\" (SEMPRE) e toque em OK\nfica salvo: o Arduino nunca mais pergunta, nem depois de desligar",
 	"arduino_conectar": "3/4  ARDUINO: conecte o cabo USB do Arduino na TV Box agora\n(na janela que aparecer marque \"USAR POR PADRÃO\" e OK)",
 	"sobrepor": "4/4  Ligue \"PERMITIR SOBREPOR A OUTROS APPS\" para o STRIKE KIDS\ne aperte VOLTAR: assim o jogo abre sozinho toda vez que a TV Box liga",
-	"inicio": "5/5  TELA INICIAL: escolha STRIKE KIDS e toque em SEMPRE\na TV Box passa a ligar direto no jogo (uma vez só)",
+	"inicio": "5/5  TELA INICIAL - APERTE OK NO CONTROLE\nna janela escolha STRIKE KIDS e toque em SEMPRE (a TV Box liga direto no jogo).\nAbriu a página de outro app? toque em LIMPAR PADRÕES, aperte HOME\ne escolha STRIKE KIDS > SEMPRE",
 	"auto_ok": "6/6  ARDUINO DIRETO E ABRIR AO LIGAR (uma vez só)\nAPERTE OK: na tela que abrir, LIGUE \"STRIKE KIDS: ABRIR AO LIGAR E ARDUINO\",\nconfirme e aperte VOLTAR (\"configuração restrita\"? Ajustes > Apps > Strike Kids > permitir)",
 }
 
@@ -62,6 +76,8 @@ func _ready() -> void:
 	pause_mode = Node.PAUSE_MODE_PROCESS
 	if Engine.has_singleton("StrikeSerial"):
 		_plugin = Engine.get_singleton("StrikeSerial")
+	# UMA VEZ SÓ: guardado já (o convite não volta a cada vez que o jogo abre)
+	marcar_feita()
 	if forcado:
 		_proximo()
 	elif _so_falta_auto_ok():
@@ -102,7 +118,7 @@ func _aviso(texto: String) -> void:
 func _input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
-	if _fase == "dica" and _passo >= 0 and PASSOS[_passo] == "auto_ok":
+	if _fase == "dica" and _passo >= 0 and PASSOS[_passo] in COM_OK:
 		if event is InputEventKey and (event as InputEventKey).scancode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 			get_tree().set_input_as_handled()
 			_ok_passo = true
@@ -138,7 +154,7 @@ func _process(delta: float) -> void:
 				if ArduinoBridge.connected or _t > ESPERA_ARDUINO_S:
 					_proximo()   # conectou (ou ninguém conectou): segue
 				return
-			if PASSOS[_passo] == "auto_ok":
+			if PASSOS[_passo] in COM_OK:
 				# (o texto fica até o OK: quem instala lê o que fazer)
 				if _ok_passo:
 					_abrir_janela()
@@ -170,10 +186,18 @@ func _proximo() -> void:
 	_t = 0.0
 	_saiu_da_frente = false
 	var p: String = PASSOS[_passo]
-	if p == "arduino" and not ArduinoBridge.sem_permissao():
-		_aviso(DICAS["arduino_conectar"])
-	else:
-		_aviso(DICAS[p])
+	var dica: String = DICAS["arduino_conectar"] if p == "arduino" and not ArduinoBridge.sem_permissao() else DICAS[p]
+	_ok_passo = false
+	_aviso(_numerada(dica))
+
+
+## O número do passo sai da ordem da lista (a ordem mudou nesta versão): o
+## "3/4  " antigo do começo da dica é trocado pelo de agora.
+func _numerada(dica: String) -> String:
+	var i := dica.find("  ")
+	if i > 0 and i <= 5 and dica.substr(0, i).find("/") > 0:
+		dica = dica.substr(i + 2)
+	return "%d/%d  %s" % [_passo + 1, PASSOS.size(), dica]
 
 
 func _precisa(p: String) -> bool:
@@ -220,10 +244,15 @@ func _abrir_janela() -> void:
 				_proximo()   # a TV não tem a página
 
 
+## Guarda que a instalação desta versão está feita (sem convidar de novo).
+static func marcar_feita() -> void:
+	Ajustes.definir("android", "instalacao_feita", true)
+	Ajustes.definir("android", "instalacao_versao", VERSAO)
+
+
 func _acabar(feita: bool) -> void:
 	if feita:
-		Ajustes.definir("android", "instalacao_feita", true)
-		Ajustes.definir("android", "instalacao_versao", VERSAO)
+		marcar_feita()
 	_aviso("")
 	_fase = "fim"
 	emit_signal("acabou")
