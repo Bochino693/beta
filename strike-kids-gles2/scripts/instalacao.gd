@@ -225,6 +225,9 @@ static func _precisa_com(p: String, plugin: Object) -> bool:
 func _abrir_janela() -> void:
 	_fase = "janela"
 	_t = 0.0
+	# uma janela do Android vai abrir: o guarda (StrikeSempre) não traz o jogo por cima dela
+	if _plugin != null and _plugin.has_method("pausar_guarda"):
+		_plugin.call("pausar_guarda", 180000)
 	match PASSOS[_passo]:
 		"camera":
 			Fotos.pedir_permissao_agora()

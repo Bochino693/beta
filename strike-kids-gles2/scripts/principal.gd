@@ -1234,6 +1234,33 @@ func _conferir_instalacao() -> void:
 	instalar(false)
 
 
+## O JOGO SE PREPARA SOZINHO (como o Dragon Bowling): uma vez por abertura,
+## depois de PREPARO_ESPERA_S na tela de espera sem a instalação aberta, o
+## plugin entra no adb da própria TV e escolhe o jogo como tela inicial e
+## liga o serviço de abrir ao ligar - sem ninguém apertar nada. Se ainda
+## faltar, pede a tela inicial (Android 7/9) ou o "Sobrepor" (10+).
+const PREPARO_ESPERA_S := 20.0
+var _preparo_t := 0.0
+var _preparo_pedido := false
+
+
+func _preparar_sozinho(passou: float) -> void:
+	if _preparo_pedido or _instalacao != null or OS.get_name() != "Android":
+		return
+	if not Engine.has_singleton("StrikeSerial"):
+		return
+	if Fotos.janela_aberta() or ArduinoBridge.janela_aberta():
+		return
+	_preparo_t += passou
+	if _preparo_t < PREPARO_ESPERA_S:
+		return
+	var plugin: Object = Engine.get_singleton("StrikeSerial")
+	if not plugin.has_method("preparar_sozinho"):
+		return
+	_preparo_pedido = true
+	print("Preparo pelo adb da TV: %s" % str(plugin.preparar_sozinho()))
+
+
 ## forcado: o operador pediu (menu) - sem o convite, direto nas janelas.
 func instalar(forcado: bool) -> void:
 	if _instalacao != null or OS.get_name() != "Android":
@@ -1848,6 +1875,7 @@ func _process(delta: float) -> void:
 				_camera_t = 0.0
 				Fotos.na_espera()
 				_conferir_instalacao()
+				_preparar_sozinho(6.0)
 			if bool(Ajustes.valor("jogo", "demo")) and _demo_t > 9.0:
 				_demo_t = 0.0
 				_jogada_demo()

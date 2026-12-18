@@ -27,6 +27,8 @@ public class StrikeLigou extends BroadcastReceiver {
 		try {
 			Log.i("StrikeSerial", "inicio: " + i.getAction() + ": abrindo o jogo");
 			InicioDaTv.abrirAoLigar(c.getApplicationContext(), goAsync());
+			// o guarda: dali em diante, a TV ligada pelo controle também abre o jogo
+			StrikeSempre.comecar(c.getApplicationContext());
 		} catch (Throwable t) {
 			Log.i("StrikeSerial", "inicio: ligou: " + t);
 		}

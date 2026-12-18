@@ -12,6 +12,11 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- (9.x) como o Dragon Bowling: o jogo se prepara pelo adb da própria TV
+         (127.0.0.1:5555, AdbDaTv) e o guarda (StrikeSempre) mantém o jogo na tela -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- Android 11+: enxergar as telas iniciais da TV (InicioDaTv) -->
     <queries>
@@ -88,5 +93,15 @@
         <meta-data
             android:name="org.godotengine.plugin.v1.StrikeSerial"
             android:value="com.lazersport.strikeserial.StrikeSerial" />
+        <!-- o guarda: serviço em primeiro plano (quiosque) - a TV ligada pelo
+             controle (volta da espera) ou outra tela por cima: o jogo volta -->
+        <service
+            android:name="com.lazersport.strikeserial.StrikeSempre"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="quiosque: mantem o jogo da maquina de arcade na tela da TV" />
+        </service>
     </application>
 </manifest>

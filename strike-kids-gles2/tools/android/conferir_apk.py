@@ -172,6 +172,12 @@ ligou = [r for r in app.findall('receiver') if r.get(NS + 'name') == 'com.lazers
 acoes_ligou = [a_.get(NS + 'name') for r in ligou for f in r.findall('intent-filter') for a_ in f.findall('action')]
 checar('android.intent.action.BOOT_COMPLETED' in acoes_ligou, 'StrikeLigou com BOOT_COMPLETED (%s)' % acoes_ligou)
 checar('android.permission.RECEIVE_BOOT_COMPLETED' in perms, 'permissão RECEIVE_BOOT_COMPLETED')
+# (9.x) como o Dragon Bowling: o adb da própria TV (INTERNET, só 127.0.0.1) e o guarda
+for p_ in ('android.permission.INTERNET', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_SPECIAL_USE'):
+    checar(p_ in perms, 'permissão ' + p_.split('.')[-1])
+guarda = [x for x in app.findall('service') if x.get(NS + 'name') == 'com.lazersport.strikeserial.StrikeSempre']
+checar(len(guarda) == 1 and guarda[0].get(NS + 'foregroundServiceType') in ('specialUse', '0x40000000', '1073741824'),
+       'guarda StrikeSempre em primeiro plano (specialUse)')
 for p_ in ['android.permission.SYSTEM_ALERT_WINDOW', 'android.permission.POST_NOTIFICATIONS']:
     checar(p_ in perms, 'permissão ' + p_)
 checar('android.intent.action.MY_PACKAGE_REPLACED' in acoes_ligou, 'StrikeLigou com MY_PACKAGE_REPLACED')
