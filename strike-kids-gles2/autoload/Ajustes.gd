@@ -330,7 +330,7 @@ func instalacao_feita() -> bool:
 
 ## A instalação desta versão (com o passo do Arduino automático) já foi feita?
 func instalacao_atual() -> bool:
-	return OS.get_name() != "Android" or int(valor("android", "instalacao_versao")) >= 3
+	return OS.get_name() != "Android" or int(valor("android", "instalacao_versao")) >= 4
 
 
 ## Menu do operador: ZERAR CRÉDITOS (fichas de teste, crédito esquecido).
