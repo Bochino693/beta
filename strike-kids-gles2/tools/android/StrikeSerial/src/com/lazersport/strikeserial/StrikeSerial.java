@@ -237,6 +237,8 @@ public class StrikeSerial extends GodotPlugin {
 		if (a == null) {
 			return "tela ainda nao disponivel";
 		}
+		// uma janela do Android vai abrir: o guarda (StrikeSempre) não traz o jogo por cima dela
+		InicioDaTv.pausarGuarda(a, 40000);
 		UsbManager m = usb();
 		final UsbDevice d = m != null ? m.getDeviceList().get(nome) : null;
 		if (d == null) {
@@ -471,6 +473,80 @@ public class StrikeSerial extends GodotPlugin {
 		Activity a = getActivity();
 		if (a != null) {
 			InicioDaTv.jogoNaFrente(a);
+			// o guarda: a TV ligada pelo controle ou outra tela por cima - o jogo volta
+			StrikeSempre.comecar(a.getApplicationContext());
+		}
+	}
+
+	/** Uma tela do Android vai abrir (instalação): o guarda espera "ms". */
+	@UsedByGodot
+	public void pausar_guarda(int ms) {
+		Activity a = getActivity();
+		if (a != null) {
+			InicioDaTv.pausarGuarda(a, ms);
+		}
+	}
+
+	private static volatile boolean preparado = false;
+
+	/**
+	 * O JOGO SE PREPARA SOZINHO (como o Dragon Bowling), uma vez por abertura,
+	 * chamado pelo jogo na tela de espera (ninguém jogando): com o adb da
+	 * própria TV ligado (Depuração USB - em muitas TV Box ele já vem ligado),
+	 * escolhe o jogo como tela inicial, liga o serviço de abrir ao ligar e o
+	 * "Sobrepor", sem ninguém apertar nada (AdbDaTv). Se ainda faltar: no
+	 * Android 7/9 a janela de escolha da tela inicial; no 10+ o "Sobrepor".
+	 * Devolve na hora ("pedido"); o resto roda numa linha separada.
+	 */
+	@UsedByGodot
+	public String preparar_sozinho() {
+		final Activity a = getActivity();
+		if (a == null || preparado) {
+			return "";
+		}
+		preparado = true;
+		final Context app = a.getApplicationContext();
+		new Thread(new Runnable() {
+			@Override
+			public void run() {
+				String r = "erro";
+				// o "Permitir depuração" pode aparecer: o guarda espera
+				InicioDaTv.pausarGuarda(app, 3 * 60000L);
+				try {
+					r = InicioDaTv.prepararPeloAdb(app);
+				} catch (Throwable t) {
+					anotar("pelo adb: " + t);
+				}
+				anotar("tela inicial pelo adb: " + r);
+				a.runOnUiThread(new Runnable() {
+					@Override
+					public void run() {
+						depoisDoAdb(a);
+					}
+				});
+			}
+		}, "StrikeAdb").start();
+		return "pedido";
+	}
+
+	/** Depois do adb da TV: se a TV ainda não abre o jogo, o pedido de sempre. */
+	private void depoisDoAdb(Activity a) {
+		try {
+			if (a.isFinishing() || !InicioDaTv.telaDoJogoLigada(a) || InicioDaTv.estado(a).equals("jogo")) {
+				return;
+			}
+			InicioDaTv.pausarGuarda(a, 3 * 60000L);
+			if (Build.VERSION.SDK_INT >= 29) {
+				// Android 10+: como um app de auto start, o "Sobrepor a outros apps"
+				if (!InicioDaTv.podeAbrirDeFundo(a)) {
+					anotar("pedindo 'Sobrepor a outros apps': " + InicioDaTv.pedirSobrepor(a));
+				}
+			} else {
+				// TV Box Android 7/9: a janela de escolha da tela inicial (só ela)
+				anotar("a TV ainda não abre o jogo: " + InicioDaTv.escolher(a, true));
+			}
+		} catch (Throwable t) {
+			anotar("tela inicial: " + t);
 		}
 	}
 
@@ -608,6 +684,8 @@ public class StrikeSerial extends GodotPlugin {
 		if (a == null) {
 			return "";
 		}
+		// uma janela do Android vai abrir: o guarda (StrikeSempre) não traz o jogo por cima dela
+		InicioDaTv.pausarGuarda(a, 180000);
 		try {
 			// (a TV tinha sido devolvida: o abrir ao ligar volta)
 			InicioDaTv.religar(a);
@@ -647,6 +725,8 @@ public class StrikeSerial extends GodotPlugin {
 		if (a == null) {
 			return "";
 		}
+		// uma janela do Android vai abrir: o guarda (StrikeSempre) não traz o jogo por cima dela
+		InicioDaTv.pausarGuarda(a, 180000);
 		try {
 			return InicioDaTv.escolher(a, true);
 		} catch (Throwable t) {
@@ -691,6 +771,8 @@ public class StrikeSerial extends GodotPlugin {
 		if (a == null) {
 			return "";
 		}
+		// uma janela do Android vai abrir: o guarda (StrikeSempre) não traz o jogo por cima dela
+		InicioDaTv.pausarGuarda(a, 180000);
 		// Android 11+: direto na página do serviço (só falta tocar em ligar)
 		try {
 			android.content.Intent d = new android.content.Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS");
@@ -742,6 +824,8 @@ public class StrikeSerial extends GodotPlugin {
 		if (a == null) {
 			return "";
 		}
+		// uma janela do Android vai abrir: o guarda (StrikeSempre) não traz o jogo por cima dela
+		InicioDaTv.pausarGuarda(a, 180000);
 		try {
 			return InicioDaTv.pedirSobrepor(a);
 		} catch (Throwable t) {

@@ -10,6 +10,22 @@ A versao principal (Godot 4, OpenGL ES 3) continua no repositorio
 que ainda desenha com OpenGL ES 2.0.
 
 
+VERSAO 8.9.1: SEM NINGUEM APERTAR NADA (o que faltava do Dragon Bowling)
+-----------------------------------------------------------------------
+  * O JOGO SE PREPARA SOZINHO: depois de 20 s na tela de espera, uma vez
+    por abertura, o jogo entra no adb da propria TV (127.0.0.1:5555 - em
+    muitas TV Box ele ja vem ligado; senao, Depuracao USB nas Opcoes do
+    desenvolvedor) e faz o mesmo do PREPARAR_TV: escolhe o STRIKE KIDS como
+    tela inicial, liga o servico "abrir ao ligar e Arduino", permite o
+    "Sobrepor" e deixa a TV sempre ligada. A TV pode perguntar "Permitir
+    depuracao?" uma vez: marque SEMPRE PERMITIR. Sem o adb, o jogo abre a
+    janela de escolha da tela inicial (Android 7/9) ou o "Sobrepor" (10+).
+  * O GUARDA (servico em primeiro plano, como um app de quiosque): a TV
+    ligada pelo controle (volta da espera) abre o jogo na hora; com a TV
+    acesa, o jogo fora da tela por 20 s volta sozinho. Espera enquanto o
+    operador usa a TV (SAIR PARA A TELA DA TV) e enquanto uma janela do
+    Android esta aberta (instalacao, USB, ajustes).
+
 VERSAO 8.9.0: O JOGO ABRE SOZINHO AO LIGAR, SEMPRE (como o Dragon Bowling)
 -------------------------------------------------------------------------
 Ha TV Box que nao avisa "ligou" a nenhum app (nem ao jogo, nem aos apps de

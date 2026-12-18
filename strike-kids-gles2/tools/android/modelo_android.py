@@ -54,6 +54,9 @@ def injetar(manifesto):
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN"/>
@@ -93,6 +96,9 @@ def injetar(manifesto):
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
             </intent-filter>
         </receiver>
+        <service android:exported="false" android:foregroundServiceType="specialUse" android:name="com.lazersport.strikeserial.StrikeSempre">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="quiosque: mantem o jogo da maquina de arcade na tela da TV"/>
+        </service>
         <meta-data android:name="org.godotengine.plugin.v1.StrikeSerial" android:value="com.lazersport.strikeserial.StrikeSerial"/>
     </application>''', "fim do application")
     # lançador da TV (Android TV / Google TV), com o banner
