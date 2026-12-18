@@ -67,6 +67,11 @@ public class StrikeInicioAtivo extends Activity {
 		setIntent(i);
 		// HOME do controle (a tela inicial chamada de novo)
 		try {
+			if (InicioDaTv.operadorSaiu(this)) {
+				// o operador está usando a TV: o HOME vai para a tela da TV
+				InicioDaTv.abrirTelaDaTv(this);
+				return;
+			}
 			if (InicioDaTv.pediuParaSair(this)) {
 				InicioDaTv.sairParaTv(this);
 				return;
@@ -80,7 +85,12 @@ public class StrikeInicioAtivo extends Activity {
 	@Override
 	protected void onResume() {
 		super.onResume();
-		// esta tela apareceu: o jogo não está na frente (abrindo, fechou ou caiu)
+		// esta tela apareceu: o jogo não está na frente (abrindo, fechou ou caiu).
+		// Com o operador usando a TV (SAIR PARA A TELA DA TV), vai para a tela da TV.
+		if (InicioDaTv.operadorSaiu(this)) {
+			InicioDaTv.abrirTelaDaTv(this);
+			return;
+		}
 		if (!parado) {
 			h.removeCallbacks(abrir);
 			long espera = Math.max(0, INTERVALO_MIN_MS - (SystemClock.elapsedRealtime() - abriuEm));

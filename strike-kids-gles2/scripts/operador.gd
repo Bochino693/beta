@@ -68,7 +68,9 @@ const ITENS := [
 	["> CONFIGURAR BOTÕES DA PLACA", "", "botoes", "acao", []],
 	["> INSTALAÇÃO (câmera, Arduino, abrir ao ligar)", "", "instalacao", "acao", []],
 	["> ABRIR O JOGO AO LIGAR A TV", "", "inicio", "acao", []],
-	["> SAIR PARA A TELA DA TV (ajustes, outros apps)", "", "sair_tv", "acao", []],
+	["> SERVIÇO ABRIR AO LIGAR E ARDUINO", "", "auto_ok", "acao", []],
+	["> SAIR PARA A TELA DA TV (15 min, ajustes, outros apps)", "", "sair_tv", "acao", []],
+	["> DEVOLVER A TV (o jogo para de abrir sozinho)", "", "devolver", "acao", []],
 	["> ZERAR RECORDES", "", "recordes", "acao", []],
 	["> RESTAURAR PADRÃO DE FÁBRICA", "", "padrao", "acao", []],
 	["> VOLTAR AO JOGO", "", "voltar", "acao", []],
@@ -96,6 +98,7 @@ var _calibrando := false       # calibração dos sensores
 var _inicio := false           # abrir o jogo ao ligar a TV
 var _inicio_estado := ""       # "jogo", "escolher", "outra|Nome" ("" = fora da TV Box)
 var _inicio_passo := "-"       # o que a última escolha abriu ("-" = nenhuma ainda)
+var _devolver_ms := 0          # DEVOLVER A TV: o 1o aperto (o 2o em 5 s confirma)
 var _topo := 0                 # rolagem da lista (tela deitada)
 var _visiveis := 0
 var _esp := 0.0
@@ -204,10 +207,28 @@ func _rotulo(texto: String, pos: Vector2, tam: float, cor: Color) -> Label:
 	return l
 
 
+func _fim_devolver() -> void:
+	_devolver_ms = 0
+	_atualizar()
+
+
+## O abrir ao ligar está ligado? (false = a TV foi devolvida no menu)
+static func _abre_ao_ligar_ligado() -> bool:
+	if not Engine.has_singleton("StrikeSerial"):
+		return true
+	return bool(Engine.get_singleton("StrikeSerial").abre_ao_ligar_ligado())
+
+
 func _valor_texto(item: Array) -> String:
 	if item[3] == "acao":
 		if item[2] == "inicio" and _inicio_estado != "":
+			if not _abre_ao_ligar_ligado():
+				return "DESLIGADO (TV DEVOLVIDA)"
 			return "SIM" if _inicio_estado == "jogo" else "NÃO"
+		if item[2] == "auto_ok" and Engine.has_singleton("StrikeSerial"):
+			return "LIGADO" if bool(Engine.get_singleton("StrikeSerial").auto_ok_ligado()) else "DESLIGADO"
+		if item[2] == "devolver" and _devolver_ms > 0:
+			return "APERTE DE NOVO PARA CONFIRMAR"
 		if item[2] == "creditos":
 			return "%d" % Ajustes.creditos
 		return ""
@@ -492,7 +513,24 @@ func _acao() -> void:
 			_inicio_estado = tela_inicial()
 			_entrar_no_teste()
 			_mostrar_inicio()
+		"auto_ok":
+			# o serviço "Strike Kids: abrir ao ligar e Arduino": a página do
+			# Android para ligar (na volta, a linha mostra LIGADO)
+			if Engine.has_singleton("StrikeSerial"):
+				Engine.get_singleton("StrikeSerial").pedir_auto_ok()
+		"devolver":
+			# dois apertos (um aperto sem querer não devolve a TV)
+			var agora := Time.get_ticks_msec()
+			if _devolver_ms > 0 and agora - _devolver_ms < 5000:
+				_devolver_ms = 0
+				if Engine.has_singleton("StrikeSerial"):
+					Engine.get_singleton("StrikeSerial").devolver_tv()
+			else:
+				_devolver_ms = agora
+				get_tree().create_timer(5.0, true).connect("timeout", self, "_fim_devolver")
 		"sair_tv":
+			# por 15 min nada traz o jogo de volta (nem o HOME); abrir o Strike
+			# Kids pela lista de apps volta na hora
 			if Engine.has_singleton("StrikeSerial"):
 				Engine.get_singleton("StrikeSerial").sair_para_tv()
 			else:

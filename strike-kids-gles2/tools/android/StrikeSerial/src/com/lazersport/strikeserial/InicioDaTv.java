@@ -9,6 +9,7 @@ import android.app.role.RoleManager;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
@@ -123,7 +124,8 @@ final class InicioDaTv {
 
 	/** A TV ligou: abre o jogo (3 tentativas) e, se não veio, o aviso que abre. */
 	static void abrirAoLigar(final Context c, final BroadcastReceiver.PendingResult fim) {
-		if (estado(c).equals("jogo")) {
+		if (estado(c).equals("jogo") || !telaDoJogoLigada(c)) {
+			// (TV devolvida no menu do operador: o "ligou" não abre nada)
 			// o jogo é a tela inicial: o próprio Android já abriu (e ela fica
 			// por baixo do jogo) - nada de abrir de novo nem de aviso
 			if (fim != null) {
@@ -404,6 +406,76 @@ final class InicioDaTv {
 		}
 	}
 
+	/**
+	 * O jogo pode se trazer para a frente sozinho? Não com o operador usando a
+	 * TV (saída) nem com a TV devolvida (o abrir ao ligar desligado no menu).
+	 */
+	static boolean podeTrazerJogo(Context c) {
+		return !operadorSaiu(c) && telaDoJogoLigada(c);
+	}
+
+	/** A tela inicial da própria TV, sem marcar nada (o HOME durante a saída). */
+	static boolean abrirTelaDaTv(Context c) {
+		ResolveInfo outra = outraTela(c);
+		if (outra != null) {
+			Intent i = home().setClassName(outra.activityInfo.packageName, outra.activityInfo.name)
+					.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+			if (abrir(c, i)) {
+				return true;
+			}
+		}
+		return abrir(c, new Intent(Settings.ACTION_SETTINGS));
+	}
+
+	// ------------------------------------------------------------ devolver a TV
+	/**
+	 * A tela inicial do jogo (StrikeInicioAtivo) está ligada? DEVOLVER A TV
+	 * (menu do operador) a desliga: aí nada abre o jogo sozinho.
+	 */
+	static boolean telaDoJogoLigada(Context c) {
+		try {
+			int e = c.getPackageManager().getComponentEnabledSetting(new ComponentName(c, StrikeInicioAtivo.class));
+			return e != PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+					&& e != PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER;
+		} catch (Throwable t) {
+			return true;
+		}
+	}
+
+	/**
+	 * DEVOLVER A TV (menu do operador): o jogo PARA de abrir sozinho - deixa
+	 * de ser a tela inicial (a da TV volta), o serviço de abrir ao ligar se
+	 * desliga e o aviso de "ligou" não abre mais nada. O jogo continua
+	 * instalado e abre pela lista de apps. Volta tudo pela instalação (menu
+	 * do operador).
+	 */
+	static String devolverTv(Context c) {
+		try {
+			c.getPackageManager().setComponentEnabledSetting(new ComponentName(c, StrikeInicioAtivo.class),
+					PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+		} catch (Throwable t) {
+			Log.i(TAG, "devolver: tela inicial: " + t);
+		}
+		try {
+			c.getPackageManager().clearPackagePreferredActivities(c.getPackageName());
+		} catch (Throwable t) {
+			Log.i(TAG, "devolver: padrão: " + t);
+		}
+		StrikeAutoOk.desligar();
+		limparSaida(c);
+		return abrirTelaDaTv(c) ? "ok" : "";
+	}
+
+	/** O abrir ao ligar volta (a instalação pede a tela inicial de novo). */
+	static void religar(Context c) {
+		try {
+			c.getPackageManager().setComponentEnabledSetting(new ComponentName(c, StrikeInicioAtivo.class),
+					PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+		} catch (Throwable t) {
+			Log.i(TAG, "religar: " + t);
+		}
+	}
+
 	/** Abre a tela inicial da própria TV (ou os ajustes): o nome dela, "config" ou "". */
 	static String sairParaTv(Context c) {
 		marcarSaida(c);
@@ -486,8 +558,8 @@ final class InicioDaTv {
 				}
 				long apagada = apagouEm > 0 ? SystemClock.elapsedRealtime() - apagouEm : 0;
 				apagouEm = 0;
-				if (apagada < APAGADA_PARA_REINICIAR_MS) {
-					return;
+				if (apagada < APAGADA_PARA_REINICIAR_MS || !podeTrazerJogo(app)) {
+					return;   // (o operador está usando a TV, ou a TV foi devolvida)
 				}
 				Log.i(TAG, "inicio: a TV voltou da espera (" + apagada / 1000 + " s): o jogo reinicia");
 				new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
